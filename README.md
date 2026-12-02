@@ -4,9 +4,6 @@
 
 [![Architecture diagram](https://gitdiagram.com/diagram-badge.svg)](https://gitdiagram.com/kego-mashigo/retail-store-etl-pipeline?utm_source=readme&utm_medium=badge)
 
-## Project Overview
-
-[![Architecture diagram](https://gitdiagram.com/diagram-badge.svg)](https://gitdiagram.com/kego-mashigo/retail-store-etl-pipeline?utm_source=readme&utm_medium=badge)
 
 ## Project Overview
 
