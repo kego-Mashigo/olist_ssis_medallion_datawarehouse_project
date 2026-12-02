@@ -1,7 +1,6 @@
 # Olist E-commerce Data Warehouse
 
 ![Olist e-commerce banner](./Docs/olist%20e-commerce-banner.png)
-![Retail Store SSIS ETL pipeline architecture](./Docs/git.diagram.png)
 
 
 ## Project Overview
@@ -30,5 +29,6 @@ Create a single reporting source that preserves the original data, applies consi
 | **Orchestration and data quality** | Runs the ETL stages through a master SSIS package, records batch status and load counts, and checks that staged fact row counts match their Silver sources before publishing to Gold. |
 | **Analytics and documentation** | Uses SQL queries to answer questions about sales, deliveries, and customer satisfaction. Documents the architecture, data flows, and star schema using draw.io and Mermaid. |
 
+![Retail Store SSIS ETL pipeline architecture](./Docs/git.diagram.png)
 
 
