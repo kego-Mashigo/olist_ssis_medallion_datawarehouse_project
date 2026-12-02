@@ -1,7 +1,6 @@
 # Olist E-commerce Data Warehouse
 
-![Olist e-commerce banner with a storefront, bar chart, and line graph](./Docs/olist-ecommerce-banner.png)
-
+![Olist e-commerce banner](./Docs/olist%20e-commerce-banner.png)
 ![Retail Store SSIS ETL pipeline architecture](./Docs/git.diagram.webp)
 
 
