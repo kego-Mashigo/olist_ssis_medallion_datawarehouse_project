@@ -1,12 +1,6 @@
-USE MASTER
+USE [master];
+GO
 
--- Create the staging database if it does not exist.
-IF NOT EXISTS (
-    SELECT 1
-    FROM sys.databases
-    WHERE name = N'olist_dwh'
-)
-BEGIN
-    CREATE DATABASE [olist_dwh];
-END;
+IF DB_ID(N'olist_dwh') IS NULL
+    EXEC(N'CREATE DATABASE [olist_dwh];');
 GO

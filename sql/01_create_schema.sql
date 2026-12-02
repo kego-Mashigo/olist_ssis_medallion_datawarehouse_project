@@ -1,41 +1,18 @@
--- Create the bronze schema in the data warehouse.
+USE [olist_dwh];
+GO
 
-IF NOT EXISTS (
-    SELECT 1
-    FROM sys.schemas
-    WHERE name = N'bronze'
-)
-BEGIN
-    EXEC(N'CREATE SCHEMA [bronze]');
-END;
+IF SCHEMA_ID(N'bronze') IS NULL
+    EXEC(N'CREATE SCHEMA [bronze] AUTHORIZATION [dbo];');
+GO
 
+IF SCHEMA_ID(N'silver') IS NULL
+    EXEC(N'CREATE SCHEMA [silver] AUTHORIZATION [dbo];');
+GO
 
--- Create the silver and gold schemas in the data warehouse.
+IF SCHEMA_ID(N'gold') IS NULL
+    EXEC(N'CREATE SCHEMA [gold] AUTHORIZATION [dbo];');
+GO
 
-IF NOT EXISTS (
-    SELECT 1
-    FROM sys.schemas
-    WHERE name = N'silver'
-)
-BEGIN
-    EXEC(N'CREATE SCHEMA [silver]');
-END;
-
-
-IF NOT EXISTS (
-    SELECT 1
-    FROM sys.schemas
-    WHERE name = N'gold'
-)
-BEGIN
-    EXEC(N'CREATE SCHEMA [gold]');
-END;
-
-IF NOT EXISTS (
-    SELECT 1
-    FROM sys.schemas
-    WHERE name = N'etl'
-)
-BEGIN
-    EXEC(N'CREATE SCHEMA [etl];');
-END;
+IF SCHEMA_ID(N'etl') IS NULL
+    EXEC(N'CREATE SCHEMA [etl] AUTHORIZATION [dbo];');
+GO

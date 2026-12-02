@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<DTS:ConnectionManager xmlns:DTS="www.microsoft.com/SqlServer/Dts"
+  DTS:ObjectName="DESKTOP-VEKK9KL.master"
+  DTS:DTSID="{84E3DE08-BFA5-42CF-BD97-41539BC627DD}"
+  DTS:CreationName="OLEDB">
+  <DTS:ObjectData>
+    <DTS:ConnectionManager
+      DTS:ConnectRetryCount="1"
+      DTS:ConnectRetryInterval="5"
+      DTS:ConnectionString="Data Source=DESKTOP-VEKK9KL;Initial Catalog=master;Provider=SQLOLEDB.1;Integrated Security=SSPI;Application Name=SSIS-olist_ssis_pipeline-{84E3DE08-BFA5-42CF-BD97-41539BC627DD}DESKTOP-VEKK9KL.master;Auto Translate=False;" />
+  </DTS:ObjectData>
+</DTS:ConnectionManager>

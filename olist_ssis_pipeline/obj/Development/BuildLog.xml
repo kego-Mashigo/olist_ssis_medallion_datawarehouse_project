@@ -2,23 +2,33 @@
 <BuildLog xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
   <ProjectInfo>
     <Name>olist_ssis_pipeline</Name>
-    <LastWriteTime>2026-11-07T01:29:00.1220254Z</LastWriteTime>
+    <LastWriteTime>2026-12-01T22:00:28.5771765Z</LastWriteTime>
     <LastKnownProtectionLevel>EncryptSensitiveWithUserKey</LastKnownProtectionLevel>
   </ProjectInfo>
   <LastBuildInfos>
     <ProjectBuildItemInfo>
       <Name>00_master.dtsx</Name>
-      <LastWriteTime>2026-11-09T09:13:53.914224Z</LastWriteTime>
+      <LastWriteTime>2026-12-02T04:53:31.8876332Z</LastWriteTime>
       <LastKnownProtectionLevel>EncryptSensitiveWithUserKey</LastKnownProtectionLevel>
     </ProjectBuildItemInfo>
     <ProjectBuildItemInfo>
       <Name>01_bronze_load.dtsx</Name>
-      <LastWriteTime>2026-11-09T14:56:50.1297491Z</LastWriteTime>
+      <LastWriteTime>2026-11-28T12:48:29.0012627Z</LastWriteTime>
       <LastKnownProtectionLevel>EncryptSensitiveWithUserKey</LastKnownProtectionLevel>
     </ProjectBuildItemInfo>
     <ProjectBuildItemInfo>
       <Name>02_silver_transform.dtsx</Name>
-      <LastWriteTime>2026-11-09T17:11:11.8375718Z</LastWriteTime>
+      <LastWriteTime>2026-11-29T03:16:39.6330243Z</LastWriteTime>
+      <LastKnownProtectionLevel>EncryptSensitiveWithUserKey</LastKnownProtectionLevel>
+    </ProjectBuildItemInfo>
+    <ProjectBuildItemInfo>
+      <Name>03_gold_dimesions.dtsx</Name>
+      <LastWriteTime>2026-12-01T20:47:20.6430471Z</LastWriteTime>
+      <LastKnownProtectionLevel>EncryptSensitiveWithUserKey</LastKnownProtectionLevel>
+    </ProjectBuildItemInfo>
+    <ProjectBuildItemInfo>
+      <Name>04_gold_facts.dtsx</Name>
+      <LastWriteTime>2026-12-01T22:09:46.7072369Z</LastWriteTime>
       <LastKnownProtectionLevel>EncryptSensitiveWithUserKey</LastKnownProtectionLevel>
     </ProjectBuildItemInfo>
   </LastBuildInfos>

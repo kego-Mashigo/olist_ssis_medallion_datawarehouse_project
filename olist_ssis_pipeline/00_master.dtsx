@@ -11,12 +11,44 @@
   DTS:LocaleID="7177"
   DTS:ObjectName="00_master"
   DTS:PackageType="5"
-  DTS:VersionBuild="9"
-  DTS:VersionGUID="{1140316E-AA3F-4AD9-8095-2B146611BD64}">
+  DTS:VersionBuild="40"
+  DTS:VersionGUID="{53BE4CD3-E19D-439F-A187-39B2AEC7E725}">
   <DTS:Property
     DTS:Name="PackageFormatVersion">8</DTS:Property>
-  <DTS:Variables />
+  <DTS:Variables>
+    <DTS:Variable
+      DTS:CreationName=""
+      DTS:DTSID="{01BB4724-CE5B-46E9-944E-32F6EF5F037E}"
+      DTS:IncludeInDebugDump="6789"
+      DTS:Namespace="User"
+      DTS:ObjectName="BatchID">
+      <DTS:VariableValue
+        DTS:DataType="3">0</DTS:VariableValue>
+    </DTS:Variable>
+  </DTS:Variables>
   <DTS:Executables>
+    <DTS:Executable
+      DTS:refId="Package\00_start_batch_audit"
+      DTS:CreationName="Microsoft.ExecuteSQLTask"
+      DTS:Description="Execute SQL Task"
+      DTS:DTSID="{DD2EE44F-31E9-4E84-A09D-6F9D2F6FA0D0}"
+      DTS:ExecutableType="Microsoft.ExecuteSQLTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="00_start_batch_audit"
+      DTS:TaskContact="Execute SQL Task; Microsoft Corporation; SQL Server 2025; © 2025 Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1"
+      DTS:ThreadHint="0">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <SQLTask:SqlTaskData
+          SQLTask:Connection="{AF4DE829-2536-4DF1-8C1C-CCE21AE20211}"
+          SQLTask:SqlStatementSource="SET NOCOUNT ON;&#xA;&#xA;INSERT INTO etl.batch_log&#xA;(&#xA;    start_ts,&#xA;    status&#xA;)&#xA;VALUES&#xA;(&#xA;    SYSDATETIME(),&#xA;    'RUNNING'&#xA;);&#xA;&#xA;SELECT CAST(SCOPE_IDENTITY() AS INT) AS batch_id;"
+          SQLTask:ResultType="ResultSetType_SingleRow" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask">
+          <SQLTask:ResultBinding
+            SQLTask:ResultName="0"
+            SQLTask:DtsVariableName="User::BatchID" />
+        </SQLTask:SqlTaskData>
+      </DTS:ObjectData>
+    </DTS:Executable>
     <DTS:Executable
       DTS:refId="Package\01_bronze_load"
       DTS:CreationName="Microsoft.ExecutePackageTask"
@@ -31,13 +63,17 @@
         <ExecutePackageTask>
           <UseProjectReference>True</UseProjectReference>
           <PackageName>01_bronze_load.dtsx</PackageName>
+          <ParameterAssignment>
+            <ParameterName>p_BatchID</ParameterName>
+            <BindedVariableOrParameterName>User::BatchID</BindedVariableOrParameterName>
+          </ParameterAssignment>
         </ExecutePackageTask>
       </DTS:ObjectData>
     </DTS:Executable>
     <DTS:Executable
       DTS:refId="Package\02_silver_transform"
       DTS:CreationName="Microsoft.ExecutePackageTask"
-      DTS:Description="Execute Package Task"
+      DTS:Description="Execute Silver transformation, validation and audit logging"
       DTS:DTSID="{E780F5C4-284A-4534-B7D7-4B959FB5A3B0}"
       DTS:ExecutableType="Microsoft.ExecutePackageTask"
       DTS:LocaleID="-1"
@@ -48,6 +84,52 @@
         <ExecutePackageTask>
           <UseProjectReference>True</UseProjectReference>
           <PackageName>02_silver_transform.dtsx</PackageName>
+          <ParameterAssignment>
+            <ParameterName>p_BatchID</ParameterName>
+            <BindedVariableOrParameterName>User::BatchID</BindedVariableOrParameterName>
+          </ParameterAssignment>
+        </ExecutePackageTask>
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\03_gold_dimensions"
+      DTS:CreationName="Microsoft.ExecutePackageTask"
+      DTS:Description="Load, audit and validate Gold Dimensions"
+      DTS:DTSID="{EA9BEB69-A680-4CA0-8CA7-6BC32351D35A}"
+      DTS:ExecutableType="Microsoft.ExecutePackageTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="03_gold_dimensions"
+      DTS:TaskContact="Microsoft Corporation; Microsoft SQL Server; Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <ExecutePackageTask>
+          <UseProjectReference>True</UseProjectReference>
+          <PackageName>03_gold_dimesions.dtsx</PackageName>
+          <ParameterAssignment>
+            <ParameterName>p_BatchID</ParameterName>
+            <BindedVariableOrParameterName>User::BatchID</BindedVariableOrParameterName>
+          </ParameterAssignment>
+        </ExecutePackageTask>
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\04_gold_facts"
+      DTS:CreationName="Microsoft.ExecutePackageTask"
+      DTS:Description="Execute Package Task"
+      DTS:DTSID="{EEC6FAEA-C410-4775-959B-D7C57C4A28B2}"
+      DTS:ExecutableType="Microsoft.ExecutePackageTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="04_gold_facts"
+      DTS:TaskContact="Microsoft Corporation; Microsoft SQL Server; Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <ExecutePackageTask>
+          <UseProjectReference>True</UseProjectReference>
+          <PackageName>04_gold_facts.dtsx</PackageName>
+          <ParameterAssignment>
+            <ParameterName>p_BatchID</ParameterName>
+            <BindedVariableOrParameterName>User::BatchID</BindedVariableOrParameterName>
+          </ParameterAssignment>
         </ExecutePackageTask>
       </DTS:ObjectData>
     </DTS:Executable>
@@ -65,7 +147,72 @@
       <DTS:ObjectData>
         <SQLTask:SqlTaskData
           SQLTask:Connection="{AF4DE829-2536-4DF1-8C1C-CCE21AE20211}"
-          SQLTask:SqlStatementSource="USE MASTER&#xA;&#xA;-- Create the staging database if it does not exist.&#xA;IF NOT EXISTS (&#xA;    SELECT 1&#xA;    FROM sys.databases&#xA;    WHERE name = N'olist_dwh'&#xA;)&#xA;BEGIN&#xA;    CREATE DATABASE [olist_dwh];&#xA;END;&#xA;&#xA;-- Create the bronze schema in the staging database.&#xA;&#xA;IF NOT EXISTS (&#xA;    SELECT 1&#xA;    FROM sys.schemas&#xA;    WHERE name = N'bronze'&#xA;)&#xA;BEGIN&#xA;    EXEC(N'CREATE SCHEMA [bronze]');&#xA;END;&#xA;&#xA;&#xA;-- Create the silver and gold schemas in the data warehouse.&#xA;&#xA;IF NOT EXISTS (&#xA;    SELECT 1&#xA;    FROM sys.schemas&#xA;    WHERE name = N'silver'&#xA;)&#xA;BEGIN&#xA;    EXEC(N'CREATE SCHEMA [silver]');&#xA;END;&#xA;&#xA;&#xA;IF NOT EXISTS (&#xA;    SELECT 1&#xA;    FROM sys.schemas&#xA;    WHERE name = N'gold'&#xA;)&#xA;BEGIN&#xA;    EXEC(N'CREATE SCHEMA [gold]');&#xA;END;&#xA;&#xA;IF NOT EXISTS (&#xA;    SELECT 1&#xA;    FROM sys.schemas&#xA;    WHERE name = N'etl'&#xA;)&#xA;BEGIN&#xA;    EXEC(N'CREATE SCHEMA [etl];');&#xA;END;" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask" />
+          SQLTask:SqlStatementSource="USE master;&#xA;&#xA;SET NOCOUNT ON;&#xA;&#xA;-- 1. Create the data warehouse database if it does not exist.&#xA;&#xA;IF DB_ID(N'olist_dwh') IS NULL&#xA;BEGIN&#xA;    CREATE DATABASE [olist_dwh];&#xA;END;&#xA;&#xA;&#xA;-- 2. Create the required schemas inside olist_dwh.&#xA;&#xA;EXEC [olist_dwh].sys.sp_executesql N'&#xA;&#xA;    -- Create Bronze schema&#xA;    IF SCHEMA_ID(N''bronze'') IS NULL&#xA;    BEGIN&#xA;        EXEC(N''CREATE SCHEMA [bronze]'');&#xA;    END;&#xA;&#xA;    -- Create Silver schema&#xA;    IF SCHEMA_ID(N''silver'') IS NULL&#xA;    BEGIN&#xA;        EXEC(N''CREATE SCHEMA [silver]'');&#xA;    END;&#xA;&#xA;    -- Create Gold schema&#xA;    IF SCHEMA_ID(N''gold'') IS NULL&#xA;    BEGIN&#xA;        EXEC(N''CREATE SCHEMA [gold]'');&#xA;    END;&#xA;&#xA;    -- Create ETL schema&#xA;    IF SCHEMA_ID(N''etl'') IS NULL&#xA;    BEGIN&#xA;        EXEC(N''CREATE SCHEMA [etl]'');&#xA;    END;&#xA;&#xA;';" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask" />
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\Mark_batch_failed"
+      DTS:CreationName="Microsoft.ExecuteSQLTask"
+      DTS:Description="Execute SQL Task"
+      DTS:DTSID="{938FEB39-8C00-462D-B5FE-C88CE8EE4074}"
+      DTS:ExecutableType="Microsoft.ExecuteSQLTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Mark_batch_failed"
+      DTS:TaskContact="Execute SQL Task; Microsoft Corporation; SQL Server 2025; © 2025 Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1"
+      DTS:ThreadHint="1">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <SQLTask:SqlTaskData
+          SQLTask:Connection="{AF4DE829-2536-4DF1-8C1C-CCE21AE20211}"
+          SQLTask:SqlStatementSource="SET NOCOUNT ON;&#xA;&#xA;UPDATE etl.batch_log&#xA;SET status = 'FAILED',&#xA;    end_ts = SYSDATETIME()&#xA;WHERE batch_id = ?&#xA;  AND status = 'RUNNING';&#xA;&#xA;IF @@ROWCOUNT &lt;&gt; 1&#xA;BEGIN&#xA;    THROW 50105, 'Expected one RUNNING batch to mark FAILED.', 1;&#xA;END;" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask">
+          <SQLTask:ParameterBinding
+            SQLTask:ParameterName="0"
+            SQLTask:DtsVariableName="User::BatchID"
+            SQLTask:ParameterDirection="Input"
+            SQLTask:DataType="3"
+            SQLTask:ParameterSize="-1" />
+        </SQLTask:SqlTaskData>
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\Mark_batch_success"
+      DTS:CreationName="Microsoft.ExecuteSQLTask"
+      DTS:Description="Execute SQL Task"
+      DTS:DTSID="{9848819F-5F32-4B77-8D83-377A3C02F043}"
+      DTS:ExecutableType="Microsoft.ExecuteSQLTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Mark_batch_success"
+      DTS:TaskContact="Execute SQL Task; Microsoft Corporation; SQL Server 2025; © 2025 Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1"
+      DTS:ThreadHint="0">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <SQLTask:SqlTaskData
+          SQLTask:Connection="{AF4DE829-2536-4DF1-8C1C-CCE21AE20211}"
+          SQLTask:SqlStatementSource="SET NOCOUNT ON;&#xA;SET XACT_ABORT ON;&#xA;&#xA;UPDATE etl.batch_log&#xA;SET status = 'SUCCESS',&#xA;    end_ts = SYSDATETIME()&#xA;WHERE batch_id = ?&#xA;  AND status = 'RUNNING';&#xA;&#xA;IF @@ROWCOUNT &lt;&gt; 1&#xA;BEGIN&#xA;    THROW 50104, 'Expected to close exactly one RUNNING batch.', 1;&#xA;END;" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask">
+          <SQLTask:ParameterBinding
+            SQLTask:ParameterName="0"
+            SQLTask:DtsVariableName="User::BatchID"
+            SQLTask:ParameterDirection="Input"
+            SQLTask:DataType="3"
+            SQLTask:ParameterSize="-1" />
+        </SQLTask:SqlTaskData>
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\Run_data_quality_checks"
+      DTS:CreationName="Microsoft.ExecuteSQLTask"
+      DTS:Description="Execute SQL Task"
+      DTS:DTSID="{6C9F52C9-E226-4F2E-B910-3606974A1904}"
+      DTS:ExecutableType="Microsoft.ExecuteSQLTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Run_data_quality_checks"
+      DTS:TaskContact="Execute SQL Task; Microsoft Corporation; SQL Server 2025; © 2025 Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1"
+      DTS:ThreadHint="0">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <SQLTask:SqlTaskData
+          SQLTask:Connection="{AF4DE829-2536-4DF1-8C1C-CCE21AE20211}"
+          SQLTask:SqlStatementSource="&#xA;&#xA;&#xA;&#xA;SET NOCOUNT ON;&#xA;&#xA;DECLARE @Scope varchar(12) = 'ALL';&#xA;DECLARE @FailOnViolation bit = 1;&#xA;&#xA;IF @Scope IS NULL OR @Scope NOT IN ('ALL', 'BRONZE', 'SILVER', 'DIMENSIONS', 'FACTS')&#xA;    THROW 51000, 'Invalid Olist quality-check scope.', 1;&#xA;&#xA;    DROP TABLE IF EXISTS #Violations;&#xA;CREATE TABLE #Violations&#xA;(&#xA;    check_id tinyint NOT NULL,&#xA;    object_name nvarchar(257) NOT NULL,&#xA;    detail nvarchar(1000) NOT NULL&#xA;);&#xA;&#xA;IF @Scope IN ('ALL', 'BRONZE')&#xA;BEGIN&#xA;    DECLARE @BronzeCounts TABLE&#xA;    (&#xA;        object_name nvarchar(257),&#xA;        expected_rows bigint,&#xA;        actual_rows bigint&#xA;    );&#xA;&#xA;    INSERT @BronzeCounts&#xA;    SELECT N'bronze.customers', 99441, COUNT_BIG(*) FROM bronze.customers&#xA;    UNION ALL SELECT N'bronze.geolocation', 1000163, COUNT_BIG(*) FROM bronze.geolocation&#xA;    UNION ALL SELECT N'bronze.order_items', 112650, COUNT_BIG(*) FROM bronze.order_items&#xA;    UNION ALL SELECT N'bronze.order_payments', 103886, COUNT_BIG(*) FROM bronze.order_payments&#xA;    UNION ALL SELECT N'bronze.order_reviews', 99224, COUNT_BIG(*) FROM bronze.order_reviews&#xA;    UNION ALL SELECT N'bronze.orders', 99441, COUNT_BIG(*) FROM bronze.orders&#xA;    UNION ALL SELECT N'bronze.products', 32951, COUNT_BIG(*) FROM bronze.products&#xA;    UNION ALL SELECT N'bronze.sellers', 3095, COUNT_BIG(*) FROM bronze.sellers&#xA;    UNION ALL SELECT N'bronze.product_category_name_translation', 71, COUNT_BIG(*)&#xA;    FROM bronze.product_category_name_translation;&#xA;&#xA;    INSERT #Violations&#xA;    SELECT 1, object_name, CONCAT(N'Expected ', expected_rows, N' rows, found ', actual_rows)&#xA;    FROM @BronzeCounts&#xA;    WHERE expected_rows &lt;&gt; actual_rows;&#xA;END;&#xA;&#xA;IF @Scope IN ('ALL', 'SILVER')&#xA;BEGIN&#xA;    INSERT #Violations&#xA;    SELECT 2, N'silver.order_reviews',&#xA;           CONCAT(N'review_id=', review_id, N', rows=', COUNT_BIG(*))&#xA;    FROM silver.order_reviews&#xA;    GROUP BY review_id&#xA;    HAVING COUNT_BIG(*) &gt; 1;&#xA;&#xA;   INSERT #Violations&#xA;SELECT 3, N'silver.vw_geolocation_by_zip',&#xA;       CONCAT(&#xA;           N'ZIP prefix=',&#xA;           COALESCE(CONVERT(nvarchar(30), g.zip_prefix), N'&lt;NULL&gt;'),&#xA;           N', rows=', COUNT_BIG(*)&#xA;       )&#xA;FROM silver.vw_geolocation_by_zip AS g&#xA;GROUP BY g.zip_prefix&#xA;HAVING COUNT_BIG(*) &gt; 1 OR g.zip_prefix IS NULL;&#xA;&#xA;    INSERT #Violations&#xA;    SELECT 10, N'silver.order_items',&#xA;           CONCAT(N'order_id=', order_id, N', item=', order_item_id,&#xA;                  N', price=', price, N', freight=', freight_value)&#xA;    FROM silver.order_items&#xA;    WHERE price &lt; 0 OR freight_value &lt; 0;&#xA;END;&#xA;&#xA;IF @Scope IN ('ALL', 'DIMENSIONS')&#xA;BEGIN&#xA;    -- Adjust the mapped names if your dimension DDL uses different names.&#xA;    DECLARE @Dimensions TABLE (table_name sysname, surrogate_key sysname, business_key sysname);&#xA;    INSERT @Dimensions VALUES&#xA;        ('dim_date', 'date_key', 'full_date'),&#xA;        ('dim_customer', 'customer_key', 'customer_unique_id'),&#xA;        ('dim_product', 'product_key', 'product_id'),&#xA;        ('dim_seller', 'seller_key', 'seller_id'),&#xA;        ('dim_order_status', 'order_status_key', 'order_status'),&#xA;        ('dim_payment_type', 'payment_type_key', 'payment_type');&#xA;&#xA;    IF OBJECT_ID(N'gold.dim_geography', N'U') IS NOT NULL&#xA;        INSERT @Dimensions VALUES ('dim_geography', 'geography_key', 'zip_prefix');&#xA;&#xA;    INSERT #Violations&#xA;    SELECT 4, CONCAT(N'gold.', t.name), N'Dimension requires a key mapping.'&#xA;    FROM sys.tables AS t&#xA;    WHERE t.schema_id = SCHEMA_ID(N'gold') AND t.name LIKE N'dim[_]%'&#xA;      AND NOT EXISTS (SELECT 1 FROM @Dimensions AS d WHERE d.table_name = t.name);&#xA;&#xA;    DECLARE @Table sysname, @SK sysname, @BK sysname;&#xA;    DECLARE @Object nvarchar(257), @SQL nvarchar(max);&#xA;    DECLARE dimension_cursor CURSOR LOCAL FAST_FORWARD FOR&#xA;        SELECT table_name, surrogate_key, business_key FROM @Dimensions;&#xA;&#xA;    OPEN dimension_cursor;&#xA;    FETCH NEXT FROM dimension_cursor INTO @Table, @SK, @BK;&#xA;    WHILE @@FETCH_STATUS = 0&#xA;    BEGIN&#xA;        SET @Object = N'gold.' + QUOTENAME(@Table);&#xA;&#xA;        IF COL_LENGTH(@Object, @SK) IS NULL OR COL_LENGTH(@Object, @BK) IS NULL&#xA;            INSERT #Violations VALUES (4, @Object, CONCAT(N'Check dimension mapping: ', @SK, N', ', @BK));&#xA;        ELSE&#xA;        BEGIN&#xA;            SET @SQL = N'&#xA;                INSERT #Violations&#xA;                SELECT 4, @Object, CONCAT(N''NULL business key for surrogate key '', ' + QUOTENAME(@SK) + N')&#xA;                FROM ' + @Object + N'&#xA;                WHERE ' + QUOTENAME(@BK) + N' IS NULL AND ' + QUOTENAME(@SK) + N' &lt;&gt; -1;&#xA;&#xA;                INSERT #Violations&#xA;                SELECT 5, @Object, CONCAT(N''Surrogate key='', COALESCE(CONVERT(nvarchar(50), '&#xA;                    + QUOTENAME(@SK) + N'), N''&lt;NULL&gt;''), N'', rows='', COUNT_BIG(*))&#xA;                FROM ' + @Object + N'&#xA;                GROUP BY ' + QUOTENAME(@SK) + N'&#xA;                HAVING COUNT_BIG(*) &gt; 1 OR ' + QUOTENAME(@SK) + N' IS NULL;';&#xA;            EXEC sys.sp_executesql @SQL, N'@Object nvarchar(257)', @Object = @Object;&#xA;        END;&#xA;&#xA;        FETCH NEXT FROM dimension_cursor INTO @Table, @SK, @BK;&#xA;    END;&#xA;    CLOSE dimension_cursor;&#xA;    DEALLOCATE dimension_cursor;&#xA;&#xA;    INSERT #Violations&#xA;    SELECT 9, N'gold.dim_customer',&#xA;           CONCAT(N'customer_unique_id=', customer_unique_id, N', current rows=',&#xA;                  SUM(CONVERT(bigint, CASE WHEN is_current = 1 THEN 1 ELSE 0 END)))&#xA;    FROM gold.dim_customer&#xA;    WHERE customer_key &lt;&gt; -1&#xA;    GROUP BY customer_unique_id&#xA;    HAVING SUM(CONVERT(bigint, CASE WHEN is_current = 1 THEN 1 ELSE 0 END)) &lt;&gt; 1;&#xA;END;&#xA;&#xA;IF @Scope IN ('ALL', 'FACTS')&#xA;BEGIN&#xA;    -- Add any other fact-to-dimension mappings used in your Gold DDL.&#xA;    DECLARE @FactKeys TABLE (fact_table sysname, fact_key sysname, dim_table sysname, dim_key sysname);&#xA;    INSERT @FactKeys VALUES&#xA;        ('fact_sales', 'date_key', 'dim_date', 'date_key'),&#xA;        ('fact_sales', 'customer_key', 'dim_customer', 'customer_key'),&#xA;        ('fact_sales', 'product_key', 'dim_product', 'product_key'),&#xA;        ('fact_sales', 'seller_key', 'dim_seller', 'seller_key'),&#xA;        ('fact_sales', 'order_status_key', 'dim_order_status', 'order_status_key'),&#xA;        ('fact_payments', 'date_key', 'dim_date', 'date_key'),&#xA;        ('fact_payments', 'customer_key', 'dim_customer', 'customer_key'),&#xA;        ('fact_payments', 'payment_type_key', 'dim_payment_type', 'payment_type_key'),&#xA;        ('fact_reviews', 'date_key', 'dim_date', 'date_key'),&#xA;        ('fact_reviews', 'customer_key', 'dim_customer', 'customer_key');&#xA;&#xA;    -- Include single-column foreign keys declared in the database, if any.&#xA;    INSERT @FactKeys&#xA;    SELECT DISTINCT f.name, fc.name, d.name, dc.name&#xA;    FROM sys.foreign_key_columns AS fk&#xA;    JOIN sys.tables AS f ON f.object_id = fk.parent_object_id&#xA;    JOIN sys.tables AS d ON d.object_id = fk.referenced_object_id&#xA;    JOIN sys.columns AS fc ON fc.object_id = f.object_id AND fc.column_id = fk.parent_column_id&#xA;    JOIN sys.columns AS dc ON dc.object_id = d.object_id AND dc.column_id = fk.referenced_column_id&#xA;    WHERE f.schema_id = SCHEMA_ID(N'gold') AND d.schema_id = SCHEMA_ID(N'gold')&#xA;      AND f.name LIKE N'fact[_]%' AND d.name LIKE N'dim[_]%'&#xA;      AND 1 = (SELECT COUNT(*) FROM sys.foreign_key_columns AS parts&#xA;               WHERE parts.constraint_object_id = fk.constraint_object_id)&#xA;      AND NOT EXISTS&#xA;          (SELECT 1 FROM @FactKeys AS k WHERE k.fact_table = f.name AND k.fact_key = fc.name);&#xA;&#xA;    DECLARE @Fact sysname, @FK sysname, @Dim sysname, @DK sysname;&#xA;    DECLARE @FactObject nvarchar(257), @DimObject nvarchar(257), @FKSQL nvarchar(max);&#xA;    DECLARE fact_cursor CURSOR LOCAL FAST_FORWARD FOR&#xA;        SELECT fact_table, fact_key, dim_table, dim_key FROM @FactKeys;&#xA;&#xA;    OPEN fact_cursor;&#xA;    FETCH NEXT FROM fact_cursor INTO @Fact, @FK, @Dim, @DK;&#xA;    WHILE @@FETCH_STATUS = 0&#xA;    BEGIN&#xA;        SET @FactObject = N'gold.' + QUOTENAME(@Fact);&#xA;        SET @DimObject = N'gold.' + QUOTENAME(@Dim);&#xA;&#xA;        IF COL_LENGTH(@FactObject, @FK) IS NULL OR COL_LENGTH(@DimObject, @DK) IS NULL&#xA;            INSERT #Violations VALUES&#xA;                (6, @FactObject, CONCAT(N'Check FK mapping: ', @FK, N' → ', @DimObject, N'.', @DK));&#xA;        ELSE&#xA;        BEGIN&#xA;            SET @FKSQL = N'&#xA;                INSERT #Violations&#xA;                SELECT 6, @FactObject,&#xA;                       CONCAT(@FK, N''='', COALESCE(CONVERT(nvarchar(50), f.' + QUOTENAME(@FK)&#xA;                       + N'), N''&lt;NULL&gt;''), N'', affected rows='', COUNT_BIG(*))&#xA;                FROM ' + @FactObject + N' AS f&#xA;                WHERE NOT EXISTS&#xA;                    (SELECT 1 FROM ' + @DimObject + N' AS d&#xA;                     WHERE d.' + QUOTENAME(@DK) + N' = f.' + QUOTENAME(@FK) + N')&#xA;                GROUP BY f.' + QUOTENAME(@FK) + N';';&#xA;            EXEC sys.sp_executesql @FKSQL, N'@FactObject nvarchar(257), @FK sysname',&#xA;                @FactObject = @FactObject, @FK = @FK;&#xA;        END;&#xA;&#xA;        FETCH NEXT FROM fact_cursor INTO @Fact, @FK, @Dim, @DK;&#xA;    END;&#xA;    CLOSE fact_cursor;&#xA;    DEALLOCATE fact_cursor;&#xA;&#xA;    DECLARE @SilverSales decimal(38, 4), @GoldSales decimal(38, 4);&#xA;    DECLARE @SilverPayments decimal(38, 4), @GoldPayments decimal(38, 4);&#xA;&#xA;    SELECT @SilverSales = SUM(CONVERT(decimal(38, 4), price)) FROM silver.order_items;&#xA;    SELECT @GoldSales = SUM(CONVERT(decimal(38, 4), price)) FROM gold.fact_sales;&#xA;    SELECT @SilverPayments = SUM(CONVERT(decimal(38, 4), payment_value)) FROM silver.order_payments;&#xA;    SELECT @GoldPayments = SUM(CONVERT(decimal(38, 4), payment_value)) FROM gold.fact_payments;&#xA;&#xA;    IF @SilverSales &lt;&gt; @GoldSales OR (@SilverSales IS NULL AND @GoldSales IS NOT NULL)&#xA;       OR (@SilverSales IS NOT NULL AND @GoldSales IS NULL)&#xA;        INSERT #Violations VALUES (7, N'gold.fact_sales',&#xA;            CONCAT(N'Silver price total=', COALESCE(CONVERT(nvarchar(50), @SilverSales), N'&lt;NULL&gt;'),&#xA;                   N', Gold price total=', COALESCE(CONVERT(nvarchar(50), @GoldSales), N'&lt;NULL&gt;')));&#xA;&#xA;    IF @SilverPayments &lt;&gt; @GoldPayments OR (@SilverPayments IS NULL AND @GoldPayments IS NOT NULL)&#xA;       OR (@SilverPayments IS NOT NULL AND @GoldPayments IS NULL)&#xA;        INSERT #Violations VALUES (8, N'gold.fact_payments',&#xA;            CONCAT(N'Silver payment total=', COALESCE(CONVERT(nvarchar(50), @SilverPayments), N'&lt;NULL&gt;'),&#xA;                   N', Gold payment total=', COALESCE(CONVERT(nvarchar(50), @GoldPayments), N'&lt;NULL&gt;')));&#xA;END;&#xA;&#xA;IF @FailOnViolation = 1 AND EXISTS (SELECT 1 FROM #Violations)&#xA;BEGIN&#xA;    DECLARE @Message nvarchar(2048);&#xA;    SELECT TOP (1) @Message = CONCAT(N'Olist quality check ', check_id, N' failed on ',&#xA;                                     object_name, N'. ', detail)&#xA;    FROM #Violations&#xA;    ORDER BY check_id, object_name, detail;&#xA;&#xA;    DROP TABLE #Violations;&#xA;    THROW 51001, @Message, 1;&#xA;END;&#xA;&#xA;IF @FailOnViolation = 0&#xA;    SELECT check_id, object_name, detail FROM #Violations ORDER BY check_id, object_name, detail;&#xA;&#xA;DROP TABLE #Violations;&#xA;" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask" />
       </DTS:ObjectData>
     </DTS:Executable>
   </DTS:Executables>
@@ -73,11 +220,11 @@
     <DTS:PrecedenceConstraint
       DTS:refId="Package.PrecedenceConstraints[Constraint]"
       DTS:CreationName=""
-      DTS:DTSID="{91326E34-2529-473A-9E83-A9D3A05E40A5}"
+      DTS:DTSID="{1B8E3E2C-907A-49B5-AA99-E90E62FEE6C4}"
       DTS:From="Package\Createdb_and_schema"
       DTS:LogicalAnd="True"
       DTS:ObjectName="Constraint"
-      DTS:To="Package\01_bronze_load" />
+      DTS:To="Package\00_start_batch_audit" />
     <DTS:PrecedenceConstraint
       DTS:refId="Package.PrecedenceConstraints[Constraint 1]"
       DTS:CreationName=""
@@ -86,6 +233,91 @@
       DTS:LogicalAnd="True"
       DTS:ObjectName="Constraint 1"
       DTS:To="Package\02_silver_transform" />
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[Constraint 10]"
+      DTS:CreationName=""
+      DTS:DTSID="{24CC3C79-553C-4080-9E8E-40DD33D32F72}"
+      DTS:From="Package\02_silver_transform"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="Constraint 10"
+      DTS:To="Package\Mark_batch_failed"
+      DTS:Value="1" />
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[Constraint 11]"
+      DTS:CreationName=""
+      DTS:DTSID="{2433AFE4-25F1-4A5F-9C36-784470F4CE12}"
+      DTS:From="Package\04_gold_facts"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="Constraint 11"
+      DTS:To="Package\Mark_batch_failed"
+      DTS:Value="1" />
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[Constraint 2]"
+      DTS:CreationName=""
+      DTS:DTSID="{3C21F05C-92D4-47BC-98F4-C84CB53E213F}"
+      DTS:From="Package\02_silver_transform"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="Constraint 2"
+      DTS:To="Package\03_gold_dimensions" />
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[Constraint 3]"
+      DTS:CreationName=""
+      DTS:DTSID="{3EC86F0E-AF4B-46A3-A116-C21CFB73ADE6}"
+      DTS:From="Package\03_gold_dimensions"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="Constraint 3"
+      DTS:To="Package\04_gold_facts" />
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[Constraint 4]"
+      DTS:CreationName=""
+      DTS:DTSID="{A22D70F6-95B9-4F27-83E6-7835128DABE8}"
+      DTS:From="Package\00_start_batch_audit"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="Constraint 4"
+      DTS:To="Package\01_bronze_load" />
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[Constraint 5]"
+      DTS:CreationName=""
+      DTS:DTSID="{679C253E-22C6-430A-9A73-7FD61FF6D16D}"
+      DTS:From="Package\04_gold_facts"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="Constraint 5"
+      DTS:To="Package\Run_data_quality_checks" />
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[Constraint 6]"
+      DTS:CreationName=""
+      DTS:DTSID="{9867ED90-4948-4A94-BD6A-06AD58491BD2}"
+      DTS:From="Package\Run_data_quality_checks"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="Constraint 6"
+      DTS:To="Package\Mark_batch_success" />
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[Constraint 7]"
+      DTS:CreationName=""
+      DTS:DTSID="{B2AF79C9-BB53-4F57-AE8F-05D38B0D0856}"
+      DTS:From="Package\Run_data_quality_checks"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="Constraint 7"
+      DTS:To="Package\Mark_batch_failed"
+      DTS:Value="1" />
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[Constraint 8]"
+      DTS:CreationName=""
+      DTS:DTSID="{582D417F-599C-436D-B576-03A92FF1B4E2}"
+      DTS:From="Package\01_bronze_load"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="Constraint 8"
+      DTS:To="Package\Mark_batch_failed"
+      DTS:Value="1" />
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[Constraint 9]"
+      DTS:CreationName=""
+      DTS:DTSID="{B46CD032-0667-4707-8334-2D7A3D2DE73B}"
+      DTS:From="Package\03_gold_dimensions"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="Constraint 9"
+      DTS:To="Package\Mark_batch_failed"
+      DTS:Value="1" />
   </DTS:PrecedenceConstraints>
   <DTS:DesignTimeProperties><![CDATA[<?xml version="1.0"?>
 <!--This CDATA section contains the layout information of the package. The section includes information such as (x,y) coordinates, width, and height.-->
@@ -98,41 +330,193 @@
     design-time-name="Package">
     <LayoutInfo>
       <GraphLayout
-        Capacity="8" xmlns="clr-namespace:Microsoft.SqlServer.IntegrationServices.Designer.Model.Serialization;assembly=Microsoft.SqlServer.IntegrationServices.Graph" xmlns:mssgle="clr-namespace:Microsoft.SqlServer.Graph.LayoutEngine;assembly=Microsoft.SqlServer.Graph" xmlns:assembly="http://schemas.microsoft.com/winfx/2006/xaml">
+        Capacity="32" xmlns="clr-namespace:Microsoft.SqlServer.IntegrationServices.Designer.Model.Serialization;assembly=Microsoft.SqlServer.IntegrationServices.Graph" xmlns:mssgle="clr-namespace:Microsoft.SqlServer.Graph.LayoutEngine;assembly=Microsoft.SqlServer.Graph" xmlns:assembly="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:mssgm="clr-namespace:Microsoft.SqlServer.Graph.Model;assembly=Microsoft.SqlServer.Graph">
+        <NodeLayout
+          Size="175.2,41.6"
+          Id="Package\00_start_batch_audit"
+          TopLeft="166.874990882353,96.1333328150382" />
         <NodeLayout
           Size="152.8,41.6"
           Id="Package\01_bronze_load"
-          TopLeft="116.24999480322,97.8421041888709" />
+          TopLeft="261.874986846621,163.55877046531" />
+        <NodeLayout
+          Size="169.6,41.6"
+          Id="Package\02_silver_transform"
+          TopLeft="169.583324067708,255.083331626273" />
+        <NodeLayout
+          Size="173.6,41.6"
+          Id="Package\03_gold_dimensions"
+          TopLeft="73.7499959704771,352.14999761795" />
+        <NodeLayout
+          Size="163.2,44.8"
+          Id="Package\04_gold_facts"
+          TopLeft="7.49999959021845,429.116663944109" />
         <NodeLayout
           Size="186.4,41.6"
           Id="Package\Createdb_and_schema"
-          TopLeft="76.8749965634198,23.7789472572194" />
+          TopLeft="269.583319367635,4.99561412126022" />
         <EdgeLayout
           Id="Package.PrecedenceConstraints[Constraint]"
-          TopLeft="170.07499656342,65.3789472572194">
+          TopLeft="362.783319367635,46.5956141212602">
           <EdgeLayout.Curve>
             <mssgle:Curve
               StartConnector="{assembly:Null}"
-              EndConnector="22.5749982398002,32.4631569316515"
+              EndConnector="-108.308328485282,49.537718693778"
               Start="0,0"
-              End="22.5749982398002,24.9631569316515">
+              End="-108.308328485282,42.037718693778">
               <mssgle:Curve.Segments>
                 <mssgle:SegmentCollection
                   Capacity="5">
                   <mssgle:LineSegment
-                    End="0,12.2315784658258" />
+                    End="0,20.768859346889" />
                   <mssgle:CubicBezierSegment
-                    Point1="0,12.2315784658258"
-                    Point2="0,16.2315784658258"
-                    Point3="4,16.2315784658258" />
+                    Point1="0,20.768859346889"
+                    Point2="0,24.768859346889"
+                    Point3="-4,24.768859346889" />
                   <mssgle:LineSegment
-                    End="18.5749982398002,16.2315784658258" />
+                    End="-104.308328485282,24.768859346889" />
                   <mssgle:CubicBezierSegment
-                    Point1="18.5749982398002,16.2315784658258"
-                    Point2="22.5749982398002,16.2315784658258"
-                    Point3="22.5749982398002,20.2315784658258" />
+                    Point1="-104.308328485282,24.768859346889"
+                    Point2="-108.308328485282,24.768859346889"
+                    Point3="-108.308328485282,28.768859346889" />
                   <mssgle:LineSegment
-                    End="22.5749982398002,24.9631569316515" />
+                    End="-108.308328485282,42.037718693778" />
+                </mssgle:SegmentCollection>
+              </mssgle:Curve.Segments>
+            </mssgle:Curve>
+          </EdgeLayout.Curve>
+          <EdgeLayout.Labels>
+            <EdgeLabelCollection />
+          </EdgeLayout.Labels>
+        </EdgeLayout>
+        <EdgeLayout
+          Id="Package.PrecedenceConstraints[Constraint 1]"
+          TopLeft="314.141653513288,205.15877046531">
+          <EdgeLayout.Curve>
+            <mssgle:Curve
+              StartConnector="{assembly:Null}"
+              EndConnector="-59.7583294455799,49.9245611609636"
+              Start="0,0"
+              End="-59.7583294455799,42.4245611609636">
+              <mssgle:Curve.Segments>
+                <mssgle:SegmentCollection
+                  Capacity="5">
+                  <mssgle:LineSegment
+                    End="0,16.2802362436246" />
+                  <mssgle:CubicBezierSegment
+                    Point1="0,16.2802362436246"
+                    Point2="0,20.2802362436246"
+                    Point3="-4,20.2802362436246" />
+                  <mssgle:LineSegment
+                    End="-55.7583294455799,20.2802362436246" />
+                  <mssgle:CubicBezierSegment
+                    Point1="-55.7583294455799,20.2802362436246"
+                    Point2="-59.7583294455799,20.2802362436246"
+                    Point3="-59.7583294455799,24.2802362436246" />
+                  <mssgle:LineSegment
+                    End="-59.7583294455799,42.4245611609636" />
+                </mssgle:SegmentCollection>
+              </mssgle:Curve.Segments>
+            </mssgle:Curve>
+          </EdgeLayout.Curve>
+          <EdgeLayout.Labels>
+            <EdgeLabelCollection />
+          </EdgeLayout.Labels>
+        </EdgeLayout>
+        <EdgeLayout
+          Id="Package.PrecedenceConstraints[Constraint 2]"
+          TopLeft="227.449990734375,296.683331626273">
+          <EdgeLayout.Curve>
+            <mssgle:Curve
+              StartConnector="{assembly:Null}"
+              EndConnector="-66.8999947638977,55.466665991677"
+              Start="0,0"
+              End="-66.8999947638977,47.966665991677">
+              <mssgle:Curve.Segments>
+                <mssgle:SegmentCollection
+                  Capacity="5">
+                  <mssgle:LineSegment
+                    End="0,18.497694430269" />
+                  <mssgle:CubicBezierSegment
+                    Point1="0,18.497694430269"
+                    Point2="0,22.497694430269"
+                    Point3="-4,22.497694430269" />
+                  <mssgle:LineSegment
+                    End="-62.8999947638977,22.497694430269" />
+                  <mssgle:CubicBezierSegment
+                    Point1="-62.8999947638977,22.497694430269"
+                    Point2="-66.8999947638977,22.497694430269"
+                    Point3="-66.8999947638977,26.497694430269" />
+                  <mssgle:LineSegment
+                    End="-66.8999947638977,47.966665991677" />
+                </mssgle:SegmentCollection>
+              </mssgle:Curve.Segments>
+            </mssgle:Curve>
+          </EdgeLayout.Curve>
+          <EdgeLayout.Labels>
+            <EdgeLabelCollection />
+          </EdgeLayout.Labels>
+        </EdgeLayout>
+        <EdgeLayout
+          Id="Package.PrecedenceConstraints[Constraint 3]"
+          TopLeft="132.949995970477,393.74999761795">
+          <EdgeLayout.Curve>
+            <mssgle:Curve
+              StartConnector="{assembly:Null}"
+              EndConnector="-43.8499963802587,35.3666663261583"
+              Start="0,0"
+              End="-43.8499963802587,27.8666663261583">
+              <mssgle:Curve.Segments>
+                <mssgle:SegmentCollection
+                  Capacity="5">
+                  <mssgle:LineSegment
+                    End="0,10.3404564829354" />
+                  <mssgle:CubicBezierSegment
+                    Point1="0,10.3404564829354"
+                    Point2="0,14.3404564829354"
+                    Point3="-4,14.3404564829354" />
+                  <mssgle:LineSegment
+                    End="-39.8499963802587,14.3404564829354" />
+                  <mssgle:CubicBezierSegment
+                    Point1="-39.8499963802587,14.3404564829354"
+                    Point2="-43.8499963802587,14.3404564829354"
+                    Point3="-43.8499963802587,18.3404564829354" />
+                  <mssgle:LineSegment
+                    End="-43.8499963802587,27.8666663261583" />
+                </mssgle:SegmentCollection>
+              </mssgle:Curve.Segments>
+            </mssgle:Curve>
+          </EdgeLayout.Curve>
+          <EdgeLayout.Labels>
+            <EdgeLabelCollection />
+          </EdgeLayout.Labels>
+        </EdgeLayout>
+        <EdgeLayout
+          Id="Package.PrecedenceConstraints[Constraint 4]"
+          TopLeft="254.474990882353,137.733332815038">
+          <EdgeLayout.Curve>
+            <mssgle:Curve
+              StartConnector="{assembly:Null}"
+              EndConnector="83.7999959642687,25.8254376502713"
+              Start="0,0"
+              End="83.7999959642687,18.3254376502713">
+              <mssgle:Curve.Segments>
+                <mssgle:SegmentCollection
+                  Capacity="5">
+                  <mssgle:LineSegment
+                    End="0,8.91271882513567" />
+                  <mssgle:CubicBezierSegment
+                    Point1="0,8.91271882513567"
+                    Point2="0,12.9127188251357"
+                    Point3="4,12.9127188251357" />
+                  <mssgle:LineSegment
+                    End="79.7999959642687,12.9127188251357" />
+                  <mssgle:CubicBezierSegment
+                    Point1="79.7999959642687,12.9127188251357"
+                    Point2="83.7999959642687,12.9127188251357"
+                    Point3="83.7999959642687,16.9127188251357" />
+                  <mssgle:LineSegment
+                    End="83.7999959642687,18.3254376502713" />
                 </mssgle:SegmentCollection>
               </mssgle:Curve.Segments>
             </mssgle:Curve>
@@ -142,41 +526,251 @@
           </EdgeLayout.Labels>
         </EdgeLayout>
         <NodeLayout
-          Size="169.6,41.6"
-          Id="Package\02_silver_transform"
-          TopLeft="189.166656331056,173.333332127995" />
+          Size="197.6,41.6"
+          Id="Package\Run_data_quality_checks"
+          TopLeft="10.4166660975248,584.166662854784" />
         <EdgeLayout
-          Id="Package.PrecedenceConstraints[Constraint 1]"
-          TopLeft="192.64999480322,139.442104188871">
+          Id="Package.PrecedenceConstraints[Constraint 5]"
+          TopLeft="63.2333329235518,473.916663944109">
           <EdgeLayout.Curve>
             <mssgle:Curve
               StartConnector="{assembly:Null}"
-              EndConnector="81.316661527836,33.8912279391241"
+              EndConnector="45.983333173973,110.249998910676"
               Start="0,0"
-              End="81.316661527836,26.3912279391241">
+              End="45.983333173973,102.749998910676">
               <mssgle:Curve.Segments>
                 <mssgle:SegmentCollection
                   Capacity="5">
                   <mssgle:LineSegment
-                    End="0,12.945613969562" />
+                    End="0,40.7422325676334" />
                   <mssgle:CubicBezierSegment
-                    Point1="0,12.945613969562"
-                    Point2="0,16.945613969562"
-                    Point3="4,16.945613969562" />
+                    Point1="0,40.7422325676334"
+                    Point2="0,44.7422325676334"
+                    Point3="4,44.7422325676334" />
                   <mssgle:LineSegment
-                    End="77.316661527836,16.945613969562" />
+                    End="41.983333173973,44.7422325676334" />
                   <mssgle:CubicBezierSegment
-                    Point1="77.316661527836,16.945613969562"
-                    Point2="81.316661527836,16.945613969562"
-                    Point3="81.316661527836,20.945613969562" />
+                    Point1="41.983333173973,44.7422325676334"
+                    Point2="45.983333173973,44.7422325676334"
+                    Point3="45.983333173973,48.7422325676334" />
                   <mssgle:LineSegment
-                    End="81.316661527836,26.3912279391241" />
+                    End="45.983333173973,102.749998910676" />
                 </mssgle:SegmentCollection>
               </mssgle:Curve.Segments>
             </mssgle:Curve>
           </EdgeLayout.Curve>
           <EdgeLayout.Labels>
             <EdgeLabelCollection />
+          </EdgeLayout.Labels>
+        </EdgeLayout>
+        <NodeLayout
+          Size="176,41.6"
+          Id="Package\Mark_batch_success"
+          TopLeft="16.4186498965753,723.428567580098" />
+        <NodeLayout
+          Size="163.2,41.6"
+          Id="Package\Mark_batch_failed"
+          TopLeft="660.416630583092,648.249996994187" />
+        <EdgeLayout
+          Id="Package.PrecedenceConstraints[Constraint 6]"
+          TopLeft="106.81765799705,625.766662854784">
+          <EdgeLayout.Curve>
+            <mssgle:Curve
+              StartConnector="{assembly:Null}"
+              EndConnector="0,97.661904725314"
+              Start="0,0"
+              End="0,90.161904725314">
+              <mssgle:Curve.Segments>
+                <mssgle:SegmentCollection
+                  Capacity="5">
+                  <mssgle:LineSegment
+                    End="0,90.161904725314" />
+                </mssgle:SegmentCollection>
+              </mssgle:Curve.Segments>
+            </mssgle:Curve>
+          </EdgeLayout.Curve>
+          <EdgeLayout.Labels>
+            <EdgeLabelCollection />
+          </EdgeLayout.Labels>
+        </EdgeLayout>
+        <EdgeLayout
+          Id="Package.PrecedenceConstraints[Constraint 8]"
+          TopLeft="362.408320179955,205.15877046531">
+          <EdgeLayout.Curve>
+            <mssgle:Curve
+              StartConnector="{assembly:Null}"
+              EndConnector="426.168310403137,443.091226528878"
+              Start="0,0"
+              End="426.168310403137,435.591226528878">
+              <mssgle:Curve.Segments>
+                <mssgle:SegmentCollection
+                  Capacity="5">
+                  <mssgle:LineSegment
+                    End="0,268.221550266753" />
+                  <mssgle:CubicBezierSegment
+                    Point1="0,268.221550266753"
+                    Point2="0,272.221550266753"
+                    Point3="4,272.221550266753" />
+                  <mssgle:LineSegment
+                    End="422.168310403137,272.221550266753" />
+                  <mssgle:CubicBezierSegment
+                    Point1="422.168310403137,272.221550266753"
+                    Point2="426.168310403137,272.221550266753"
+                    Point3="426.168310403137,276.221550266753" />
+                  <mssgle:LineSegment
+                    End="426.168310403137,435.591226528878" />
+                </mssgle:SegmentCollection>
+              </mssgle:Curve.Segments>
+            </mssgle:Curve>
+          </EdgeLayout.Curve>
+          <EdgeLayout.Labels>
+            <mssgm:EdgeLabel
+              BoundingBox="197.842807545319,277.221550266753,30.4826953125,9.7490234375"
+              RelativePosition="Any" />
+          </EdgeLayout.Labels>
+        </EdgeLayout>
+        <EdgeLayout
+          Id="Package.PrecedenceConstraints[Constraint 9]"
+          TopLeft="188.149995970477,393.74999761795">
+          <EdgeLayout.Curve>
+            <mssgle:Curve
+              StartConnector="{assembly:Null}"
+              EndConnector="507.306634612615,254.499999376237"
+              Start="0,0"
+              End="507.306634612615,246.999999376237">
+              <mssgle:Curve.Segments>
+                <mssgle:SegmentCollection
+                  Capacity="5">
+                  <mssgle:LineSegment
+                    End="0,152.172288098001" />
+                  <mssgle:CubicBezierSegment
+                    Point1="0,152.172288098001"
+                    Point2="0,156.172288098001"
+                    Point3="4,156.172288098001" />
+                  <mssgle:LineSegment
+                    End="503.306634612615,156.172288098001" />
+                  <mssgle:CubicBezierSegment
+                    Point1="503.306634612615,156.172288098001"
+                    Point2="507.306634612615,156.172288098001"
+                    Point3="507.306634612615,160.172288098001" />
+                  <mssgle:LineSegment
+                    End="507.306634612615,246.999999376237" />
+                </mssgle:SegmentCollection>
+              </mssgle:Curve.Segments>
+            </mssgle:Curve>
+          </EdgeLayout.Curve>
+          <EdgeLayout.Labels>
+            <mssgm:EdgeLabel
+              BoundingBox="238.411969650058,161.172288098001,30.4826953125,9.7490234375"
+              RelativePosition="Any" />
+          </EdgeLayout.Labels>
+        </EdgeLayout>
+        <EdgeLayout
+          Id="Package.PrecedenceConstraints[Constraint 10]"
+          TopLeft="281.316657401042,296.683331626273">
+          <EdgeLayout.Curve>
+            <mssgle:Curve
+              StartConnector="{assembly:Null}"
+              EndConnector="476.219973182051,351.566665367914"
+              Start="0,0"
+              End="476.219973182051,344.066665367914">
+              <mssgle:Curve.Segments>
+                <mssgle:SegmentCollection
+                  Capacity="5">
+                  <mssgle:LineSegment
+                    End="0,156.773718022293" />
+                  <mssgle:CubicBezierSegment
+                    Point1="0,156.773718022293"
+                    Point2="0,160.773718022293"
+                    Point3="4,160.773718022293" />
+                  <mssgle:LineSegment
+                    End="472.219973182051,160.773718022293" />
+                  <mssgle:CubicBezierSegment
+                    Point1="472.219973182051,160.773718022293"
+                    Point2="476.219973182051,160.773718022293"
+                    Point3="476.219973182051,164.773718022293" />
+                  <mssgle:LineSegment
+                    End="476.219973182051,344.066665367914" />
+                </mssgle:SegmentCollection>
+              </mssgle:Curve.Segments>
+            </mssgle:Curve>
+          </EdgeLayout.Curve>
+          <EdgeLayout.Labels>
+            <mssgm:EdgeLabel
+              BoundingBox="222.868638934775,165.773718022293,30.4826953125,9.7490234375"
+              RelativePosition="Any" />
+          </EdgeLayout.Labels>
+        </EdgeLayout>
+        <EdgeLayout
+          Id="Package.PrecedenceConstraints[Constraint 11]"
+          TopLeft="114.966666256885,473.916663944109">
+          <EdgeLayout.Curve>
+            <mssgle:Curve
+              StartConnector="{assembly:Null}"
+              EndConnector="580.489964326207,174.333333050079"
+              Start="0,0"
+              End="580.489964326207,166.833333050079">
+              <mssgle:Curve.Segments>
+                <mssgle:SegmentCollection
+                  Capacity="5">
+                  <mssgle:LineSegment
+                    End="0,103.03779849432" />
+                  <mssgle:CubicBezierSegment
+                    Point1="0,103.03779849432"
+                    Point2="0,107.03779849432"
+                    Point3="4,107.03779849432" />
+                  <mssgle:LineSegment
+                    End="576.489964326207,107.03779849432" />
+                  <mssgle:CubicBezierSegment
+                    Point1="576.489964326207,107.03779849432"
+                    Point2="580.489964326207,107.03779849432"
+                    Point3="580.489964326207,111.03779849432" />
+                  <mssgle:LineSegment
+                    End="580.489964326207,166.833333050079" />
+                </mssgle:SegmentCollection>
+              </mssgle:Curve.Segments>
+            </mssgle:Curve>
+          </EdgeLayout.Curve>
+          <EdgeLayout.Labels>
+            <mssgm:EdgeLabel
+              BoundingBox="275.003634506854,112.03779849432,30.4826953125,9.7490234375"
+              RelativePosition="Any" />
+          </EdgeLayout.Labels>
+        </EdgeLayout>
+        <EdgeLayout
+          Id="Package.PrecedenceConstraints[Constraint 7]"
+          TopLeft="208.016666097525,604.966662854784">
+          <EdgeLayout.Curve>
+            <mssgle:Curve
+              StartConnector="{assembly:Null}"
+              EndConnector="452.399964485567,64.0833341394033"
+              Start="0,0"
+              End="444.899964485567,64.0833341394033">
+              <mssgle:Curve.Segments>
+                <mssgle:SegmentCollection
+                  Capacity="5">
+                  <mssgle:LineSegment
+                    End="222.199982242784,0" />
+                  <mssgle:CubicBezierSegment
+                    Point1="222.199982242784,0"
+                    Point2="226.199982242784,0"
+                    Point3="226.199982242784,4" />
+                  <mssgle:LineSegment
+                    End="226.199982242784,60.0833341394033" />
+                  <mssgle:CubicBezierSegment
+                    Point1="226.199982242784,60.0833341394033"
+                    Point2="226.199982242784,64.0833341394033"
+                    Point3="230.199982242784,64.0833341394033" />
+                  <mssgle:LineSegment
+                    End="444.899964485567,64.0833341394033" />
+                </mssgle:SegmentCollection>
+              </mssgle:Curve.Segments>
+            </mssgle:Curve>
+          </EdgeLayout.Curve>
+          <EdgeLayout.Labels>
+            <mssgm:EdgeLabel
+              BoundingBox="210.958634586534,-15.7490234375,30.4826953125,9.7490234375"
+              RelativePosition="Any" />
           </EdgeLayout.Labels>
         </EdgeLayout>
       </GraphLayout>
