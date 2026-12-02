@@ -2,7 +2,7 @@
 
 ![Olist e-commerce banner with a storefront, bar chart, and line graph](./Docs/olist-ecommerce-banner.png)
 
-[![Architecture diagram](https://gitdiagram.com/diagram-badge.svg)](https://gitdiagram.com/kego-mashigo/retail-store-etl-pipeline?utm_source=readme&utm_medium=badge)
+![Retail Store SSIS ETL pipeline architecture](./Docs/git.diagram.webp)
 
 
 ## Project Overview
