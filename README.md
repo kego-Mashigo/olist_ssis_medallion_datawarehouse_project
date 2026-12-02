@@ -2,6 +2,10 @@
 
 ![Olist e-commerce banner with a storefront, bar chart, and line graph](Docs/olist-ecommerce-banner.png)
 
+# Retail Store ETL Pipeline
+
+[![Architecture diagram](https://gitdiagram.com/diagram-badge.svg)](https://gitdiagram.com/kego-mashigo/retail-store-etl-pipeline?utm_source=readme&utm_medium=badge)
+
 ## Project Overview
 
 This project builds an end-to-end data warehouse for the Olist e-commerce dataset using **SQL Server**, **SQL Server Integration Services (SSIS)**, and the **Medallion Architecture (Bronze → Silver → Gold)**. The pipeline transforms nine source CSV files into a reporting model for analysing sales, delivery performance, and customer satisfaction.
