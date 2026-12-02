@@ -1,28 +1,24 @@
 /*
-Olist Phase 6 | Run in SSMS after the successful Gold refresh.
-Eight read-only analytics result sets. All amounts are in BRL.
+Olist Phase 6. Run after a successful Gold refresh in SSMS.
+Each numbered query runs independently in olist_dwh.
+Sales revenue is item price before freight. Q6 uses recorded payment amounts.
+Q1 and Q7 count orders represented in Gold sales.
+Delivery reporting uses the published is_late and days_to_deliver values.
+Q4 and Q8 require a populated, consistent late flag for each eligible order.
+Q5 requires populated, consistent and nonnegative delivery days per order.
+Validate that delivered orders with a missing promised date have a NULL
+is_late flag in your Gold load before interpreting the on-time results.
 
-Schema check (select and run this statement on its own in olist_dwh):
+If a column is missing, run this schema check separately and compare:
 SELECT TABLE_NAME, COLUMN_NAME, DATA_TYPE
 FROM INFORMATION_SCHEMA.COLUMNS
 WHERE TABLE_SCHEMA = 'gold'
 ORDER BY TABLE_NAME, ORDINAL_POSITION;
-
-Confirm the marked mappings for English category, state/geography,
-delivery timestamps, payment installments and review score against your DDL.
-If delivery timestamps are missing from Gold, publish the order purchase,
-actual delivery and estimated delivery timestamps in Gold before Q4/Q5/Q8.
-If a Gold order-grain fact is available, use it for #DeliveryOrders so
-delivery coverage includes orders without item rows. Keep seller attribution
-in Q5 at one row per order and seller state.
-
-Sales revenue = item price before freight. Q1–Q3 use published sales rows
-across statuses. Order counts in Q1 and Q7 cover orders represented in
-fact_sales. Q6 uses recorded payment amounts and may differ from sales.
 */
-USE olist_dwh;
+USE [olist_dwh];
 GO
 SET NOCOUNT ON;
+GO
 
 -- Q1. Monthly item revenue and distinct orders by purchase month, 2017–2018.
 ;WITH Months AS
@@ -51,7 +47,7 @@ GO
 -- Q2. Top ten known English product categories by item revenue.
 ;WITH CategorySales AS
 (
-    SELECT NULLIF(LTRIM(RTRIM(p.product_category_name_english)), '') AS category_english,
+    SELECT NULLIF(LTRIM(RTRIM(p.category_name_en)), '') AS category_english,
            s.price
     FROM gold.fact_sales AS s
     JOIN gold.dim_product AS p ON p.product_key = s.product_key
@@ -98,64 +94,61 @@ GROUP BY d.seller_id, sr.seller_key, sr.revenue_brl
 ORDER BY sr.revenue_brl DESC, sr.seller_key;
 GO
 
--- Shared delivery data for Q4, Q5 and Q8.
--- Expected mappings: actual and estimated delivery timestamps on fact_sales.
--- Delivery is on time through the end of the promised calendar date.
--- Compare item copies after grouping so a multi-item order contributes once.
-DROP TABLE IF EXISTS #DeliveryOrders;
 
-SELECT s.order_id,
-       MIN(s.customer_key) AS customer_key,
-       MIN(d.full_date) AS purchase_date,
-       MIN(CAST(s.order_delivered_customer_date AS date)) AS delivered_date,
-       MIN(CAST(s.order_estimated_delivery_date AS date)) AS estimated_date
-INTO #DeliveryOrders
-FROM gold.fact_sales AS s
-LEFT JOIN gold.dim_date AS d ON d.date_key = s.date_key
-GROUP BY s.order_id
-HAVING MIN(s.order_delivered_customer_date) IS NOT NULL
-   AND MIN(CAST(s.order_delivered_customer_date AS date))
-       = MAX(CAST(s.order_delivered_customer_date AS date))
-   AND (MIN(s.order_estimated_delivery_date) IS NULL OR
-        MIN(CAST(s.order_estimated_delivery_date AS date))
-        = MAX(CAST(s.order_estimated_delivery_date AS date)))
-   AND MIN(s.customer_key) = MAX(s.customer_key)
-   AND (MIN(d.full_date) IS NULL OR MIN(d.full_date) = MAX(d.full_date));
-GO
-
--- Q4. Late delivery percentage among delivered orders with a promised date.
--- State mapping assumes geography_key on customer and [state] on geography.
-SELECT COALESCE(NULLIF(LTRIM(RTRIM(g.[state])), ''), 'Unknown') AS customer_state,
+-- Q4. Late delivery percentage by customer state, at order grain.
+;WITH DeliveryOrders AS
+(
+    SELECT s.order_id, MIN(s.customer_key) AS customer_key,
+           MIN(CONVERT(tinyint, s.is_late)) AS is_late
+    FROM gold.fact_sales AS s
+    JOIN gold.dim_order_status AS st ON st.order_status_key = s.order_status_key
+    WHERE st.order_status = 'delivered'
+    GROUP BY s.order_id
+    HAVING COUNT_BIG(s.is_late) = COUNT_BIG(*)
+       AND MIN(CONVERT(tinyint, s.is_late)) = MAX(CONVERT(tinyint, s.is_late))
+       AND MIN(s.customer_key) = MAX(s.customer_key)
+)
+SELECT COALESCE(CASE WHEN c.customer_key <> -1
+                     THEN NULLIF(UPPER(LTRIM(RTRIM(c.customer_state))), '') END, 'Unknown') AS customer_state,
        COUNT_BIG(*) AS eligible_delivered_orders,
-       COUNT_BIG(CASE WHEN o.delivered_date > o.estimated_date THEN 1 END) AS late_orders,
-       CAST(100.0 * COUNT_BIG(CASE WHEN o.delivered_date > o.estimated_date THEN 1 END)
+       COUNT_BIG(CASE WHEN o.is_late = 1 THEN 1 END) AS late_orders,
+       CAST(100.0 * COUNT_BIG(CASE WHEN o.is_late = 1 THEN 1 END)
             / NULLIF(COUNT_BIG(*), 0) AS decimal(6,2)) AS late_delivery_pct
-FROM #DeliveryOrders AS o
+FROM DeliveryOrders AS o
 LEFT JOIN gold.dim_customer AS c ON c.customer_key = o.customer_key
-LEFT JOIN gold.dim_geography AS g ON g.geography_key = c.geography_key
-WHERE o.estimated_date IS NOT NULL
-GROUP BY COALESCE(NULLIF(LTRIM(RTRIM(g.[state])), ''), 'Unknown')
+GROUP BY COALESCE(CASE WHEN c.customer_key <> -1
+                     THEN NULLIF(UPPER(LTRIM(RTRIM(c.customer_state))), '') END, 'Unknown')
 ORDER BY late_delivery_pct DESC, customer_state;
 GO
 
--- Q5. Average calendar days from purchase to delivery on the 10 busiest
--- known-state routes, ranked by distinct delivered orders on each route.
-;WITH OrderRoutes AS
+-- Q5. Average delivery days for the ten busiest known-state routes.
+;WITH DeliveryOrders AS
 (
-    SELECT DISTINCT o.order_id, sg.[state] AS seller_state, cg.[state] AS customer_state,
-           DATEDIFF(day, o.purchase_date, o.delivered_date) AS delivery_days
-    FROM #DeliveryOrders AS o
+    SELECT s.order_id, MIN(s.customer_key) AS customer_key,
+           MIN(s.days_to_deliver) AS delivery_days
+    FROM gold.fact_sales AS s
+    JOIN gold.dim_order_status AS st ON st.order_status_key = s.order_status_key
+    WHERE st.order_status = 'delivered'
+    GROUP BY s.order_id
+    HAVING COUNT_BIG(s.days_to_deliver) = COUNT_BIG(*)
+       AND MIN(s.days_to_deliver) = MAX(s.days_to_deliver)
+       AND MIN(s.days_to_deliver) >= 0
+       AND MIN(s.customer_key) = MAX(s.customer_key)
+),
+OrderRoutes AS
+(
+    SELECT DISTINCT o.order_id, UPPER(LTRIM(RTRIM(se.seller_state))) AS seller_state,
+           UPPER(LTRIM(RTRIM(c.customer_state))) AS customer_state,
+           o.delivery_days
+    FROM DeliveryOrders AS o
     JOIN gold.fact_sales AS s ON s.order_id = o.order_id
     JOIN gold.dim_customer AS c ON c.customer_key = o.customer_key
-    JOIN gold.dim_geography AS cg ON cg.geography_key = c.geography_key
     JOIN gold.dim_seller AS se ON se.seller_key = s.seller_key
-    JOIN gold.dim_geography AS sg ON sg.geography_key = se.geography_key
-    WHERE o.purchase_date IS NOT NULL AND o.delivered_date >= o.purchase_date
-      AND NULLIF(LTRIM(RTRIM(sg.[state])), '') IS NOT NULL
-      AND NULLIF(LTRIM(RTRIM(cg.[state])), '') IS NOT NULL
-      AND UPPER(LTRIM(RTRIM(sg.[state]))) <> 'UNKNOWN'
-      AND UPPER(LTRIM(RTRIM(cg.[state]))) <> 'UNKNOWN'
-      AND cg.geography_key <> -1 AND sg.geography_key <> -1
+    WHERE NULLIF(LTRIM(RTRIM(se.seller_state)), '') IS NOT NULL
+      AND NULLIF(LTRIM(RTRIM(c.customer_state)), '') IS NOT NULL
+      AND UPPER(LTRIM(RTRIM(se.seller_state))) <> 'UNKNOWN'
+      AND UPPER(LTRIM(RTRIM(c.customer_state))) <> 'UNKNOWN'
+      AND c.customer_key <> -1 AND se.seller_key <> -1
 )
 SELECT TOP (10) seller_state, customer_state, COUNT_BIG(*) AS delivered_orders,
        CAST(AVG(CAST(delivery_days AS decimal(12,4))) AS decimal(12,2)) AS average_delivery_days
@@ -163,6 +156,7 @@ FROM OrderRoutes
 GROUP BY seller_state, customer_state
 ORDER BY delivered_orders DESC, seller_state, customer_state;
 GO
+
 
 -- Q6. Payment mix by recorded amount. Installments are averaged per payment line.
 ;WITH PaymentMix AS
@@ -199,8 +193,21 @@ SELECT COUNT_BIG(*) AS customers_with_orders,
 FROM CustomerOrders;
 GO
 
+
 -- Q8. Observed review-score difference by delivery timing, at order grain.
-;WITH OrderReviews AS
+;WITH DeliveryOrders AS
+(
+    SELECT s.order_id, MIN(s.customer_key) AS customer_key,
+           MIN(CONVERT(tinyint, s.is_late)) AS is_late
+    FROM gold.fact_sales AS s
+    JOIN gold.dim_order_status AS st ON st.order_status_key = s.order_status_key
+    WHERE st.order_status = 'delivered'
+    GROUP BY s.order_id
+    HAVING COUNT_BIG(s.is_late) = COUNT_BIG(*)
+       AND MIN(CONVERT(tinyint, s.is_late)) = MAX(CONVERT(tinyint, s.is_late))
+       AND MIN(s.customer_key) = MAX(s.customer_key)
+),
+OrderReviews AS
 (
     SELECT order_id, AVG(CAST(review_score AS decimal(9,4))) AS order_review_score
     FROM gold.fact_reviews
@@ -209,11 +216,10 @@ GO
 ),
 DeliveryTiming AS
 (
-    SELECT CASE WHEN o.delivered_date > o.estimated_date THEN 'Late' ELSE 'On time' END AS timing,
+    SELECT CASE WHEN o.is_late = 1 THEN 'Late' ELSE 'On time' END AS timing,
            r.order_review_score
-    FROM #DeliveryOrders AS o
+    FROM DeliveryOrders AS o
     JOIN OrderReviews AS r ON r.order_id = o.order_id
-    WHERE o.estimated_date IS NOT NULL
 )
 SELECT timing_groups.timing, COUNT_BIG(d.order_review_score) AS reviewed_orders,
        CAST(AVG(d.order_review_score) AS decimal(5,2)) AS average_review_score
@@ -222,5 +228,5 @@ LEFT JOIN DeliveryTiming AS d ON d.timing = timing_groups.timing
 GROUP BY timing_groups.sort_order, timing_groups.timing
 ORDER BY timing_groups.sort_order;
 
-DROP TABLE IF EXISTS #DeliveryOrders;
 GO
+
